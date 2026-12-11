@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Subrange.EntityFrameworkCore</PackageId>
+    <RootNamespace>Subranges.EntityFrameworkCore</RootNamespace>
+    <Authors>Qluxzz</Authors>
+    <Description>Stores Subrange types in Entity Framework Core as the plain numbers they hold, for every database provider, and rejects stored values outside their bounds when reading.</Description>
+    <RepositoryUrl>https://github.com/Qluxzz/subrange</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Passes the generator on too: a project referencing only this package can still declare subranges -->
+    <ProjectReference Include="..\Subrange\Subrange.csproj" PrivateAssets="none" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+</Project>

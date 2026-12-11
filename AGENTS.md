@@ -1,4 +1,4 @@
-**Purpose:** How to build and test this repo, what the package exists to guarantee, and the design rules that keep new features in line with that guarantee. The package READMEs (`README.md` for `Subrange`, `src/Subrange.Swashbuckle/README.md`) are the user-facing spec; read them before changing behaviour.
+**Purpose:** How to build and test this repo, what the package exists to guarantee, and the design rules that keep new features in line with that guarantee. The package READMEs (`README.md` for `Subrange`, `src/Subrange.Swashbuckle/README.md`, `src/Subrange.EntityFrameworkCore/README.md`) are the user-facing spec; read them before changing behaviour.
 
 # Commands
 
@@ -33,6 +33,7 @@ The guarantees every generated type keeps:
 - **Parse, don't validate.** The only constructor is private and generated; the only way to get an instance is `Parse`/`TryParse` (or the JSON converter, which calls it). The type is a `sealed record`, not a struct, because a struct's `default` would be a value nobody checked.
 - **Reject, never clamp.** A value outside the bounds is an error. Silently moving it to the nearest bound would change what the caller asked for.
 - **Parse once, at the edge.** The generated `IParsable<T>`, `JsonConverter` and `TypeConverter` are the framework's own boundary hooks, so ASP.NET Core rejects invalid route, query and body values with a 400 before a handler runs, and configuration binding fails rather than leaving an options property `null`. Invalid JSON input throws `JsonException`, never another exception type, because anything else becomes a 500.
+- **Parse what the database returns.** A stored value is read through `Parse`, so a value outside the bounds throws instead of becoming an instance.
 - **Keep the published schema honest.** A subrange type is documented as the `integer` or `number` it is on the wire, with the same `minimum` and `maximum` the parser enforces.
 
 # Design decisions
@@ -92,6 +93,7 @@ Every new `SR` code needs a test in `GeneratorDiagnosticsTests` that triggers it
 |---|---|
 | `Subrange` | The attribute (`lib/net10.0/Subrange.dll`) and the generator (`analyzers/dotnet/cs/Subrange.Generators.dll`), so one `PackageReference` brings both and NuGet passes the generator on to every project that references it |
 | `Subrange.Swashbuckle` | `AddSubrangesToSwaggerGen`. It depends on `Subrange`, including its generator |
+| `Subrange.EntityFrameworkCore` | `AddSubranges`. It depends on `Subrange`, including its generator |
 
 The generator is built against Roslyn 5.0, so consumers need the .NET 10 SDK or a Visual Studio version with that compiler. A project referencing `src/Subrange` directly, like the test projects, must also reference `src/Subrange.Generators` with `OutputItemType="Analyzer"`, because a `ProjectReference` doesn't pass analyzers on. To try a package locally, `dotnet pack src/Subrange -c Release -o ./artifacts` and add `./artifacts` as a package source.
 
@@ -109,6 +111,7 @@ The generator is built against Roslyn 5.0, so consumers need the .NET 10 SDK or 
 | `tests/Subrange.Tests` | Generated behaviour through its public API, and every `SR` diagnostic |
 | `tests/Subrange.AspNetCore.Tests` | Values outside the bounds are a 400 before the handler, through a `TestServer`: route, query, repeated query values, and JSON bodies with lists and dictionaries. Also options bound from configuration |
 | `tests/Subrange.Swashbuckle.Tests` | The published OpenAPI schema |
+| `tests/Subrange.EntityFrameworkCore.Tests` | Storage through a real SQLite database: values round-trip as plain numbers, work in queries, and a stored value outside the bounds throws on read. Types in `Subrange.EntityFrameworkCore.ReferencedTypes` must be found through assembly references |
 
 - **Test at the highest level that still reaches the cases.** For binding, that is an HTTP request through `TestServer`; for the schema, the generated OpenAPI document. Drive generated types through `Parse`, `TryParse` and JSON, never their internals.
 - **Name tests after the rule they protect** (`OutOfRangeValues_AreRejected_NeverClamped`), not the method under test.

@@ -3,10 +3,13 @@
     <Project Path="src/Subrange/Subrange.csproj" />
     <Project Path="src/Subrange.Generators/Subrange.Generators.csproj" />
     <Project Path="src/Subrange.Swashbuckle/Subrange.Swashbuckle.csproj" />
+    <Project Path="src/Subrange.EntityFrameworkCore/Subrange.EntityFrameworkCore.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Subrange.Tests/Subrange.Tests.csproj" />
     <Project Path="tests/Subrange.AspNetCore.Tests/Subrange.AspNetCore.Tests.csproj" />
     <Project Path="tests/Subrange.Swashbuckle.Tests/Subrange.Swashbuckle.Tests.csproj" />
+    <Project Path="tests/Subrange.EntityFrameworkCore.Tests/Subrange.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/Subrange.EntityFrameworkCore.ReferencedTypes/Subrange.EntityFrameworkCore.ReferencedTypes.csproj" />
   </Folder>
 </Solution>

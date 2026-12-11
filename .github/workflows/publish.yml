@@ -1,6 +1,6 @@
 name: Publish
 
-# Publishes both packages to nuget.org when a GitHub release is published. The release's tag is
+# Publishes every package to nuget.org when a GitHub release is published. The release's tag is
 # the version, such as v1.2.0 or v1.2.0-beta.1.
 on:
   release:
@@ -47,6 +47,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet pack src/Subrange -c Release -o artifacts -p:Version="$VERSION"
       - run: dotnet pack src/Subrange.Swashbuckle -c Release -o artifacts -p:Version="$VERSION"
+      - run: dotnet pack src/Subrange.EntityFrameworkCore -c Release -o artifacts -p:Version="$VERSION"
       - uses: NuGet/login@v1
         id: login
         with:

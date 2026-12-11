@@ -62,3 +62,7 @@ In a list or dictionary, an out-of-range value is left out rather than failing. 
 ## OpenAPI
 
 [Subrange.Swashbuckle](https://www.nuget.org/packages/Subrange.Swashbuckle) documents every subrange type in Swashbuckle's OpenAPI schemas, with its bounds.
+
+## Entity Framework Core
+
+[Subrange.EntityFrameworkCore](https://www.nuget.org/packages/Subrange.EntityFrameworkCore) stores every subrange type as the number it holds, and rejects stored values outside the bounds when reading.

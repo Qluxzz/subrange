@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Subrange types declared outside the assembly that calls AddSubranges, like a domain project
+    referenced by a database project.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Subrange\Subrange.csproj" />
+    <ProjectReference
+      Include="..\..\src\Subrange.Generators\Subrange.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+</Project>
