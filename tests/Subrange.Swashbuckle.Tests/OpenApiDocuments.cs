@@ -35,6 +35,9 @@ public sealed partial record Count;
 [Subrange<ushort>(1, 65535)]
 public sealed partial record Channel;
 
+[Subrange(1, 7)]
+public sealed partial record Weekday;
+
 public sealed record MinimalBody(
     Port Port,
     Port? Fallback,
@@ -44,7 +47,8 @@ public sealed record MinimalBody(
     Price Price,
     Ratio Ratio,
     Count Count,
-    Channel Channel
+    Channel Channel,
+    Weekday Day
 );
 
 public sealed record ControllerBody(

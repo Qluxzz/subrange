@@ -3,10 +3,8 @@ using System.Text;
 
 namespace Subranges.AspNetCore.Tests;
 
-/// <summary>
-/// Values outside the bounds must be rejected with 400 before a handler runs, whether they arrive
-/// in the route, the query or a JSON body, in minimal APIs and in MVC controllers alike.
-/// </summary>
+// Values outside the bounds must be rejected with 400 before a handler runs, whether they arrive
+// in the route, the query or a JSON body, in minimal APIs and in MVC controllers alike.
 public class BindingTests
 {
     private const string ValidBody = """

@@ -9,7 +9,7 @@ namespace Microsoft.EntityFrameworkCore;
 public static class SubrangeModelConfigurationBuilderExtensions
 {
     /// <summary>
-    /// Stores every <see cref="SubrangeAttribute{TValue}"/> type that the calling assembly can
+    /// Stores every <see cref="SubrangeAttribute"/> type that the calling assembly can
     /// reach as the number it holds, with any database provider. Reading a stored value outside
     /// the bounds throws.
     /// </summary>
@@ -27,7 +27,7 @@ public static class SubrangeModelConfigurationBuilderExtensions
         builder.AddSubranges(AssembliesReferencingSubrange(Assembly.GetCallingAssembly()));
 
     /// <summary>
-    /// Stores every <see cref="SubrangeAttribute{TValue}"/> type declared in
+    /// Stores every <see cref="SubrangeAttribute"/> type declared in
     /// <paramref name="assemblies"/> as the number it holds, with any database provider. Reading a
     /// stored value outside the bounds throws.
     /// </summary>
@@ -42,25 +42,21 @@ public static class SubrangeModelConfigurationBuilderExtensions
     {
         foreach (var type in assemblies.SelectMany(a => a.GetTypes()))
         {
-            var attribute = type.GetCustomAttributes(inherit: false)
-                .FirstOrDefault(a =>
-                    a.GetType().IsGenericType
-                    && a.GetType().GetGenericTypeDefinition() == typeof(SubrangeAttribute<>)
-                );
-            if (attribute is null)
+            if (type.GetCustomAttribute<SubrangeAttribute>(inherit: false) is not { } subrange)
                 continue;
 
-            var valueType = attribute.GetType().GetGenericArguments()[0];
             builder
                 .Properties(type)
-                .HaveConversion(typeof(SubrangeValueConverter<,>).MakeGenericType(type, valueType));
+                .HaveConversion(
+                    typeof(SubrangeValueConverter<,>).MakeGenericType(type, subrange.ValueType)
+                );
         }
         return builder;
     }
 
     private static List<Assembly> AssembliesReferencingSubrange(Assembly root)
     {
-        var subrange = typeof(SubrangeAttribute<>).Assembly.GetName().Name;
+        var subrange = typeof(SubrangeAttribute).Assembly.GetName().Name;
         var found = new List<Assembly>();
         var visited = new HashSet<string>();
         var pending = new Stack<Assembly>([root]);

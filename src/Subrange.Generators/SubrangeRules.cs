@@ -6,13 +6,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Subranges.Generators;
 
-/// <summary>
-/// The shape a <c>[Subrange]</c> type must have for the generated code to compile and to keep the
-/// guarantee that every instance went through its parser. Shared by the generator, which skips
-/// types that break a rule, and the analyzer, which reports why.
-/// </summary>
+// The shape a `[Subrange]` type must have for the generated code to compile and to keep the
+// guarantee that every instance went through its parser. Shared by the generator, which skips
+// types that break a rule, and the analyzer, which reports why.
 internal static class SubrangeRules
 {
+    public const string IntMetadataName = "Subranges.SubrangeAttribute";
+
     public const string MetadataName = "Subranges.SubrangeAttribute`1";
 
     private const string _category = "Subrange";
@@ -53,25 +53,64 @@ internal static class SubrangeRules
         isEnabledByDefault: true
     );
 
+    public static readonly DiagnosticDescriptor InvalidIntBounds = new(
+        "SR0005",
+        "Subrange bounds don't fit an int",
+        "'{0}' is a subrange of int, so its bounds must be whole numbers within int where min <= max; name the value type for other bounds, as in [Subrange<long>] or [Subrange<decimal>]",
+        _category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true
+    );
+
+    public static readonly DiagnosticDescriptor MustHaveOneSubrangeAttribute = new(
+        "SR0006",
+        "Subrange type must have one [Subrange] attribute",
+        "'{0}' must have only one [Subrange] attribute",
+        _category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true
+    );
+
     public static ImmutableArray<DiagnosticDescriptor> All =>
-        [MustBeSealedPartialRecord, MustNotDeclareConstructor, UnsupportedValueType, InvalidBounds];
+        [
+            MustBeSealedPartialRecord,
+            MustNotDeclareConstructor,
+            UnsupportedValueType,
+            InvalidBounds,
+            InvalidIntBounds,
+            MustHaveOneSubrangeAttribute,
+        ];
 
     public static bool IsSubrangeAttribute(AttributeData attribute) =>
         attribute.AttributeClass is { } attributeClass
-        && attributeClass.MetadataName == "SubrangeAttribute`1"
+        && attributeClass.MetadataName is "SubrangeAttribute`1" or "SubrangeAttribute"
         && attributeClass.ContainingNamespace.ToDisplayString() == "Subranges";
 
-    public static IEnumerable<Diagnostic> Violations(INamedTypeSymbol type, AttributeData attribute)
+    // The number type the subrange holds: the type argument, or `int` for the non-generic
+    // attribute.
+    private static ITypeSymbol? ValueType(AttributeData attribute, Compilation compilation) =>
+        attribute.AttributeClass is { IsGenericType: false }
+            ? compilation.GetSpecialType(SpecialType.System_Int32)
+            : attribute.AttributeClass?.TypeArguments.FirstOrDefault();
+
+    public static IEnumerable<Diagnostic> Violations(
+        INamedTypeSymbol type,
+        AttributeData attribute,
+        Compilation compilation
+    )
     {
         var location = type.Locations.FirstOrDefault();
-        var valueType = attribute.AttributeClass?.TypeArguments.FirstOrDefault();
+        var valueType = ValueType(attribute, compilation);
+
+        if (type.GetAttributes().Count(IsSubrangeAttribute) > 1)
+            yield return Diagnostic.Create(MustHaveOneSubrangeAttribute, location, type.Name);
 
         foreach (
             var diagnostic in ShapeViolations(type, valueType?.SpecialType ?? SpecialType.None)
         )
             yield return diagnostic;
 
-        if (Bounds(attribute) is not { } bounds)
+        if (Bounds(attribute, compilation) is not { } bounds)
         {
             yield return Diagnostic.Create(
                 UnsupportedValueType,
@@ -83,24 +122,23 @@ internal static class SubrangeRules
         }
 
         if (bounds.MinText is null || bounds.MaxText is null)
-            yield return Diagnostic.Create(InvalidBounds, location, type.Name, bounds.ValueType);
+            yield return attribute.AttributeClass is { IsGenericType: false }
+                ? Diagnostic.Create(InvalidIntBounds, location, type.Name)
+                : Diagnostic.Create(InvalidBounds, location, type.Name, bounds.ValueType);
     }
 
-    /// <summary>
-    /// The value type as C# code and the bounds as invariant text it parses, or null texts when a
-    /// bound isn't valid for it. Null when the value type isn't supported.
-    /// </summary>
-    /// <remarks>
-    /// Supported types are those whose <c>MinValue</c> and <c>MaxValue</c> are constants of the
-    /// type itself, which the build reads to check the bounds. C# only allows constants of built-in
-    /// types, so these are the built-in number types, except <c>char</c>, which isn't used as a
-    /// number, and <c>Int128</c>, <c>Half</c> and <c>nint</c>, whose limits are properties.
-    /// </remarks>
+    // The value type as C# code and the bounds as invariant text it parses, or null texts when a
+    // bound isn't valid for it. Null when the value type isn't supported.
+    // Supported types are those whose `MinValue` and `MaxValue` are constants of the
+    // type itself, which the build reads to check the bounds. C# only allows constants of built-in
+    // types, so these are the built-in number types, except `char`, which isn't used as a
+    // number, and `Int128`, `Half` and `nint`, whose limits are properties.
     public static (string ValueType, string? MinText, string? MaxText)? Bounds(
-        AttributeData attribute
+        AttributeData attribute,
+        Compilation compilation
     )
     {
-        var valueType = attribute.AttributeClass?.TypeArguments.FirstOrDefault();
+        var valueType = ValueType(attribute, compilation);
         if (
             valueType is null
             || valueType.SpecialType == SpecialType.System_Char
@@ -139,12 +177,10 @@ internal static class SubrangeRules
 
     private const double _largestExactInteger = 9007199254740992;
 
-    /// <summary>
-    /// Whether the value type stores the bound as written. The generated code parses the bound's
-    /// text into the value type, and a type with less range or precision than a double would
-    /// otherwise move it silently: 1e-29 becomes 0 as a decimal, and 16777217 becomes 16777216
-    /// as a float. The parser would then accept values outside the declared bounds.
-    /// </summary>
+    // Whether the value type stores the bound as written. The generated code parses the bound's
+    // text into the value type, and a type with less range or precision than a double would
+    // otherwise move it silently: 1e-29 becomes 0 as a decimal, and 16777217 becomes 16777216
+    // as a float. The parser would then accept values outside the declared bounds.
     private static bool SurvivesAs(SpecialType valueType, double bound)
     {
         var text = bound.ToString("R", CultureInfo.InvariantCulture);

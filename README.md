@@ -11,7 +11,7 @@ dotnet add package Subrange
 ```csharp
 using Subranges;
 
-[Subrange<int>(1, 100)]
+[Subrange(1, 100)]
 public sealed partial record PageSize;
 
 var pageSize = PageSize.Parse(50);           // pageSize.Value is 50
@@ -27,7 +27,7 @@ PageSize.TryParse(4_294_967_346L, out _);     // false, not wrapped to 50
 PageSize.TryParse(50.5, out _);               // false, not rounded
 ```
 
-Bounds are inclusive, and the value type can be a built-in number type such as `int`, `ushort`, `long`, `float`, `double` or `decimal`. The generated constructor is private, so parsing is the only way to get a value. Each type gets `Value`, `Min`, `Max`, `Parse` and `TryParse` for numbers and text, and a JSON converter that reads and writes a plain number.
+Bounds are inclusive. `[Subrange(min, max)]` holds an `int`; for any other built-in number type, name it: `[Subrange<long>(0, 10_000_000_000)]`, `[Subrange<decimal>(0.01, 1000)]`, or `ushort`, `float`, `double` and so on. The type is never inferred from the bounds, so changing the bounds never changes the type of `Value`. The generated constructor is private, so parsing is the only way to get a value. Each type gets `Value`, `Min`, `Max`, `Parse` and `TryParse` for numbers and text, and a JSON converter that reads and writes a plain number.
 
 There is no implicit conversion to the underlying number; you read it through `Value`. Leaving the safety of a bounded type should be visible where it happens. With an implicit conversion, a call like `Fetch(pageSize)` would look the same whether `Fetch` takes a `PageSize` or a plain `int`, so you couldn't tell from the call whether the bounds still travel with the value without looking up the method being called:
 

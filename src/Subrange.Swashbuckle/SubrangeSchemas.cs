@@ -9,25 +9,20 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Subranges.Swashbuckle;
 
-/// <summary>The schema of a subrange type, or null for any other type.</summary>
+// The schema of a subrange type, or null for any other type.
 internal static class SubrangeSchemas
 {
     internal static Func<IOpenApiSchema>? Schema(Type type)
     {
-        var subrange = type.GetCustomAttributes(inherit: false)
-            .FirstOrDefault(a =>
-                a.GetType().IsGenericType
-                && a.GetType().GetGenericTypeDefinition() == typeof(SubrangeAttribute<>)
-            );
-        if (subrange is null)
+        if (type.GetCustomAttribute<SubrangeAttribute>(inherit: false) is not { } subrange)
             return null;
 
-        var valueType = subrange.GetType().GetGenericArguments()[0];
+        var valueType = subrange.ValueType;
         var isInteger = valueType
             .GetInterfaces()
             .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IBinaryInteger<>));
-        var minimum = Bound(subrange, nameof(SubrangeAttribute<int>.Min), isInteger);
-        var maximum = Bound(subrange, nameof(SubrangeAttribute<int>.Max), isInteger);
+        var minimum = Bound(subrange.Min, isInteger);
+        var maximum = Bound(subrange.Max, isInteger);
         var format = Type.GetTypeCode(valueType) switch
         {
             TypeCode.UInt32 or TypeCode.Int64 or TypeCode.UInt64 => "int64",
@@ -47,18 +42,14 @@ internal static class SubrangeSchemas
             };
     }
 
-    private static string? Bound(object attribute, string name, bool isInteger) =>
-        attribute.GetType().GetProperty(name)?.GetValue(attribute) is double value
-            ? isInteger
-                ? ((long)value).ToString(CultureInfo.InvariantCulture)
-                : value.ToString("R", CultureInfo.InvariantCulture)
-            : null;
+    private static string Bound(double value, bool isInteger) =>
+        isInteger
+            ? ((long)value).ToString(CultureInfo.InvariantCulture)
+            : value.ToString("R", CultureInfo.InvariantCulture);
 }
 
-/// <summary>
-/// Swashbuckle's type mappings, extended so that a lookup of any subrange type answers with its schema.
-/// Explicit mappings are kept and win; only lookups are extended, enumeration lists them alone.
-/// </summary>
+// Swashbuckle's type mappings, extended so that a lookup of any subrange type answers with its schema.
+// Explicit mappings are kept and win; only lookups are extended, enumeration lists them alone.
 internal sealed class SubrangeTypeMappings(IDictionary<Type, Func<IOpenApiSchema>> explicitMappings)
     : IDictionary<Type, Func<IOpenApiSchema>>
 {
@@ -115,11 +106,9 @@ internal sealed class SubrangeTypeMappings(IDictionary<Type, Func<IOpenApiSchema
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-/// <summary>
-/// Route and query values bound through <c>TryParse</c> can be reported by ApiExplorer as plain
-/// strings, so the type mapping never applies to them. This points those parameters at the
-/// subrange type's schema instead.
-/// </summary>
+// Route and query values bound through `TryParse` can be reported by ApiExplorer as plain
+// strings, so the type mapping never applies to them. This points those parameters at the
+// subrange type's schema instead.
 internal sealed class SubrangeParameterFilter : IParameterFilter
 {
     public void Apply(IOpenApiParameter parameter, ParameterFilterContext context)

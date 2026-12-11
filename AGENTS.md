@@ -43,6 +43,7 @@ These are settled; don't reopen them without a new reason.
 - **A `sealed record`, not a struct.** A struct always has a `default` value that skips any constructor, so a struct type could hold a value nobody checked. The cost is one small allocation per value, which the GC makes cheap for short-lived values.
 - **When a subrange fits.** A value whose valid range is fixed and doesn't depend on any other value: page sizes, coordinates, percentages, protocol limits like a Modbus device address (1 to 247). Not a value whose range depends on another one: a day of the month is 1 to 31 only in some months, so it belongs in a type that models the whole date.
 - **The built-in number types.** Supported value types are found through generic math rather than listed: a type implementing `INumber<T>` whose `MinValue` and `MaxValue` are constants of the type itself, which the build reads to check the bounds. C# only allows constants of built-in types, so in practice these are the built-in number types: every one except `char`, which isn't used as a number, and `Int128`, `Half` and `nint`, whose limits are properties the build can't read. The generated code calls the number's members through private generic helpers, so types that implement them explicitly work too.
+- **`int` unless named.** `[Subrange(min, max)]` holds an `int`, like Pascal's and Ada's `type Key = 1..7`; `[Subrange<T>]` names any other type. The type is never inferred from the bounds: picking the smallest type that fits would turn a `byte` into a `short` when a bound widens, breaking callers and changing database columns, and can't choose between `float`, `double` and `decimal`. The non-generic attribute is the base of the generic one, so runtime packages read `Min`, `Max` and `ValueType` from `SubrangeAttribute` without generic reflection.
 - **Bounds are doubles.** An attribute can't take a `TValue` argument. A double holds every whole number up to 2^53 exactly, so integer bounds beyond that are rejected rather than silently rounded. Fractional bounds become the shortest text that round-trips the double, which is what was written for anything up to 15 significant digits, so `[Subrange<decimal>(0.01, 1000)]` has a `Min` of exactly `0.01m`.
 - **Naming.** The term comes from Pascal and Ada (`type Percent = 0..100`). The package is `Subrange` and the namespace `Subranges`, like `StronglyTypedId` and `StronglyTypedIds`: a namespace and a type in it shouldn't share a name (CA1724).
 - **The READMEs are for users.** Each package has its own, packed into it, showing how it works and how to install it, assuming it is on NuGet. Reasoning, diagnostics and contributor details belong here.
@@ -86,6 +87,8 @@ Every new `SR` code needs a test in `GeneratorDiagnosticsTests` that triggers it
 | `SR0002` | The type must not declare a constructor or primary constructor |
 | `SR0003` | The value type must be a built-in number type, other than `char`, `Int128`, `Half` or `nint` |
 | `SR0004` | Bounds must be finite, `min <= max`, within the value type, and for integer types whole numbers no larger than 2^53 in magnitude |
+| `SR0005` | Without a named value type, bounds must be whole numbers within `int` with `min <= max` |
+| `SR0006` | A type may have only one `[Subrange]` or `[Subrange<T>]` attribute |
 
 # Packaging
 
@@ -120,3 +123,5 @@ The generator is built against Roslyn 5.0, so consumers need the .NET 10 SDK or 
 # Comments
 
 A comment earns its place only by explaining a why the code can't show: a library or protocol constraint, a deliberate trade-off, an invariant the types can't carry. Never restate the code, and never narrate the change in the source; that belongs in the commit message.
+
+Doc comments (`///`) are for users: write them for someone calling the API, as IntelliSense and the generated documentation show them. Say what the member does, what it accepts, and what fails, such as which bounds are a build error. Never put implementation details or design reasoning in them, such as how the generator works or why a type was chosen. Put those in a `//` comment next to the code, or in the design decisions above. Only public API and the generated code get doc comments; internal types and tests use `//`, since no user ever sees them.

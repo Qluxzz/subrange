@@ -175,6 +175,35 @@ public class GeneratorDiagnosticsTests
             public sealed partial record HighScore;
             """
     )]
+    [InlineData(
+        "SR0005",
+        """
+            [Subrange(0.5, 10)]
+            public sealed partial record FractionalWithoutValueType;
+            """
+    )]
+    [InlineData(
+        "SR0005",
+        """
+            [Subrange(0, 3_000_000_000)]
+            public sealed partial record BeyondIntWithoutValueType;
+            """
+    )]
+    [InlineData(
+        "SR0005",
+        """
+            [Subrange(10, 1)]
+            public sealed partial record MinAboveMaxWithoutValueType;
+            """
+    )]
+    [InlineData(
+        "SR0006",
+        """
+            [Subrange(1, 10)]
+            [Subrange<long>(1, 10)]
+            public sealed partial record TwoAttributes;
+            """
+    )]
     public async Task MisshapenTypes_AreACompileError(string expectedId, string source)
     {
         var diagnostics = await Compile($"using Subranges;\n{source}");
@@ -233,6 +262,12 @@ public class GeneratorDiagnosticsTests
 
             [Subrange<float>(0.1, 16_777_216)]
             public sealed partial record FineFloatBounds;
+
+            [Subrange(1, 7)]
+            public sealed partial record FineWithoutValueType;
+
+            [Subrange(int.MinValue, int.MaxValue)]
+            public sealed partial record FineWholeIntWithoutValueType;
             """
         );
 

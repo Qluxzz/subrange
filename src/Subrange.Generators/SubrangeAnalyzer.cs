@@ -4,10 +4,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Subranges.Generators;
 
-/// <summary>
-/// Reports why a <c>[Subrange]</c> type gets no generated code. Kept out of the generator because
-/// diagnostics carry locations, which would defeat incremental caching.
-/// </summary>
+// Reports why a `[Subrange]` type gets no generated code. Kept out of the generator because
+// diagnostics carry locations, which would defeat incremental caching.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SubrangeAnalyzer : DiagnosticAnalyzer
 {
@@ -24,7 +22,13 @@ public sealed class SubrangeAnalyzer : DiagnosticAnalyzer
                 foreach (
                     var attribute in type.GetAttributes().Where(SubrangeRules.IsSubrangeAttribute)
                 )
-                foreach (var diagnostic in SubrangeRules.Violations(type, attribute))
+                foreach (
+                    var diagnostic in SubrangeRules.Violations(
+                        type,
+                        attribute,
+                        symbolContext.Compilation
+                    )
+                )
                     symbolContext.ReportDiagnostic(diagnostic);
             },
             SymbolKind.NamedType

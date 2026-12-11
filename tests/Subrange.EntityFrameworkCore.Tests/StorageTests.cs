@@ -76,6 +76,10 @@ public class StorageTests
             typeof(byte),
             device.GetProperty(nameof(Device.Key)).GetTypeMapping().Converter?.ProviderClrType
         );
+        Assert.Equal(
+            typeof(int),
+            device.GetProperty(nameof(Device.Floor)).GetTypeMapping().Converter?.ProviderClrType
+        );
         Assert.True(device.GetProperty(nameof(Device.Fallback)).IsNullable);
     }
 

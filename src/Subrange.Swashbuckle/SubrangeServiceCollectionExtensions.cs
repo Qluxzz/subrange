@@ -8,14 +8,14 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class SubrangeServiceCollectionExtensions
 {
     /// <summary>
-    /// Documents every <see cref="SubrangeAttribute{TValue}"/> type as the number it is on the
-    /// wire: an integer or number with its format, minimum and maximum. Types are recognised as
-    /// Swashbuckle meets them, from any assembly, so nothing has to be listed.
+    /// Documents every <see cref="SubrangeAttribute"/> type as the number it is on the
+    /// wire: an integer or number with its format, minimum and maximum. Covers types from any
+    /// assembly, so nothing has to be listed.
     /// </summary>
     /// <remarks>
-    /// Types are documented inline rather than as shared components, so every property and
-    /// parameter carries its own bounds, which is where client generators and validators read
-    /// them. A mapping registered with <c>MapType</c> takes precedence.
+    /// Each property and parameter gets its own inline schema with the bounds, rather than a
+    /// reference to a shared component. A mapping registered with <c>MapType</c> takes
+    /// precedence.
     /// </remarks>
     public static IServiceCollection AddSubrangesToSwaggerGen(this IServiceCollection services)
     {

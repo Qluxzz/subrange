@@ -3,12 +3,10 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Subranges.Generators;
 
-/// <summary>
-/// Completes every valid <c>[Subrange&lt;TValue&gt;]</c> type with its private constructor,
-/// <c>Value</c>, <c>Min</c>/<c>Max</c>, <c>Parse</c>/<c>TryParse</c> for numbers and text,
-/// <c>ToString</c>, JSON converter and type converter. Types breaking a rule in
-/// <see cref="SubrangeRules"/> are skipped and reported by <see cref="SubrangeAnalyzer"/>.
-/// </summary>
+// Completes every valid `[Subrange]` or `[Subrange<TValue>]` type with its private constructor,
+// `Value`, `Min`/`Max`, `Parse`/`TryParse` for numbers and text, `ToString`, JSON converter and
+// type converter. Types breaking a rule in SubrangeRules are skipped and reported by
+// SubrangeAnalyzer.
 [Generator(LanguageNames.CSharp)]
 public sealed class SubrangeGenerator : IIncrementalGenerator
 {
@@ -22,17 +20,28 @@ public sealed class SubrangeGenerator : IIncrementalGenerator
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
+        // One pipeline per attribute, as the API matches a single metadata name.
+        Register(context, SubrangeRules.IntMetadataName);
+        Register(context, SubrangeRules.MetadataName);
+    }
+
+    private static void Register(
+        IncrementalGeneratorInitializationContext context,
+        string attributeMetadataName
+    )
+    {
         var models = context.SyntaxProvider.ForAttributeWithMetadataName(
-            SubrangeRules.MetadataName,
+            attributeMetadataName,
             static (_, _) => true,
             static (attributeContext, _) =>
             {
                 var type = (INamedTypeSymbol)attributeContext.TargetSymbol;
                 var attribute = attributeContext.Attributes[0];
+                var compilation = attributeContext.SemanticModel.Compilation;
 
                 return
-                    !SubrangeRules.Violations(type, attribute).Any()
-                    && SubrangeRules.Bounds(attribute)
+                    !SubrangeRules.Violations(type, attribute, compilation).Any()
+                    && SubrangeRules.Bounds(attribute, compilation)
                         is { MinText: { } min, MaxText: { } max } bounds
                     ? new Model(
                         type.ContainingNamespace.IsGlobalNamespace

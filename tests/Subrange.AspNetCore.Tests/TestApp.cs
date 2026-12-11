@@ -21,7 +21,7 @@ public sealed record Settings(
     Dictionary<Port, string> Services
 );
 
-/// <summary>The same endpoints as <see cref="TestApp.MapMinimalApis"/>, as an MVC controller.</summary>
+// The same endpoints as TestApp.MapMinimalApis, as an MVC controller.
 [ApiController]
 [Route("controller")]
 public sealed class SubrangeController : ControllerBase
@@ -43,7 +43,7 @@ public static class TestApp
 {
     public static readonly TheoryData<string> Styles = new() { "/minimal", "/controller" };
 
-    /// <summary>A host configured the way the README recommends, on a TestServer.</summary>
+    // A host configured the way the README recommends, on a TestServer.
     public static async Task<HttpClient> Start(CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateSlimBuilder();

@@ -244,6 +244,17 @@ public class SubrangeTests
     }
 
     [Fact]
+    public void WithoutAValueType_ASubrangeHoldsAnInt()
+    {
+        var day = Weekday.Parse(7);
+
+        Assert.IsType<int>(day.Value);
+        Assert.Equal(7, day.Value);
+        Assert.False(Weekday.TryParse(8, out _));
+        Assert.Equal("7", JsonSerializer.Serialize(day));
+    }
+
+    [Fact]
     public void SubrangeTypes_CanOnlyBeConstructedByParsing()
     {
         var reachable = new[]
@@ -256,6 +267,7 @@ public class SubrangeTests
             typeof(Count),
             typeof(Channel),
             typeof(Offset),
+            typeof(Weekday),
         }
             .SelectMany(t =>
                 t.GetConstructors(
@@ -295,3 +307,6 @@ public sealed partial record Offset;
 
 [Subrange<int>(int.MinValue, int.MaxValue)]
 public sealed partial record Whole;
+
+[Subrange(1, 7)]
+public sealed partial record Weekday;

@@ -11,10 +11,8 @@ public sealed class ServerOptions
     public List<Port> Allowed { get; set; } = [];
 }
 
-/// <summary>
-/// Options bound from configuration must hold the configured value, or fail to bind when it is
-/// outside the bounds, never be silently left null or clamped.
-/// </summary>
+// Options bound from configuration must hold the configured value, or fail to bind when it is
+// outside the bounds, never be silently left null or clamped.
 public class ConfigurationTests
 {
     [Fact]

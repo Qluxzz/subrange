@@ -2,11 +2,9 @@ using Microsoft.OpenApi;
 
 namespace Subrange.Swashbuckle.Tests;
 
-/// <summary>
-/// Every subrange type must be documented as the number it is on the wire, with the bounds a
-/// client needs to validate it, wherever it appears: route, query or body, in minimal APIs and in
-/// MVC controllers.
-/// </summary>
+// Every subrange type must be documented as the number it is on the wire, with the bounds a
+// client needs to validate it, wherever it appears: route, query or body, in minimal APIs and in
+// MVC controllers.
 public class SchemaTests
 {
     [Theory]
@@ -45,6 +43,7 @@ public class SchemaTests
     [InlineData("ratio", "number", "float", "0", "1")]
     [InlineData("count", "integer", "int64", "0", "9007199254740992")]
     [InlineData("channel", "integer", "int32", "1", "65535")]
+    [InlineData("day", "integer", "int32", "1", "7")]
     public async Task EveryNumberType_IsDocumentedWithItsFormatAndBounds(
         string property,
         string type,
